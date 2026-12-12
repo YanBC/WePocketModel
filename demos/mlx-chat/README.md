@@ -32,7 +32,10 @@ If a download stalls, rerun it with `HF_HUB_DISABLE_XET=1` to use plain HTTP.
 .venv-mlx/bin/python demos/mlx-chat/chat.py --model 4B       # 4B, 8-bit
 .venv-mlx/bin/python demos/mlx-chat/chat.py --bf16           # full-precision weights
 .venv-mlx/bin/python demos/mlx-chat/chat.py --max-side 1024  # shrink photos: faster, less detail
+.venv-mlx/bin/python demos/mlx-chat/chat.py --system "..."   # replace the system prompt ("" for none)
 ```
+
+WePM is built on Qwen3.5, so without a system prompt it says it is Qwen when asked who it is. `chat.py` therefore sends a short system prompt that introduces it as WePM; replace it with `--system`, or pass `--system ""` to send none.
 
 | Command | Effect |
 | --- | --- |

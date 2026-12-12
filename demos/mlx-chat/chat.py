@@ -6,6 +6,7 @@ Run from the repo root, in a normal terminal (not inside a sandbox, which hides 
     .venv-mlx/bin/python demos/mlx-chat/chat.py --model 4B      # 4B, 8-bit
     .venv-mlx/bin/python demos/mlx-chat/chat.py --bf16          # full-precision weights
     .venv-mlx/bin/python demos/mlx-chat/chat.py --max-side 1024 # shrink photos: faster, less detail
+    .venv-mlx/bin/python demos/mlx-chat/chat.py --system "..."  # replace the system prompt ("" for none)
 
 Commands inside the chat:
     /image <path> [<path> ...]  attach photo(s) to your next message
@@ -25,10 +26,17 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 
+# WePM is built on Qwen3.5. Without a system prompt it introduces itself as Qwen.
+DEFAULT_SYSTEM = (
+    "You are WePM (WePocketModel), a compact multimodal model from Tencent's WeChat Vision team "
+    "that runs on-device. When asked who you are, say you are WePM."
+)
+
 parser = argparse.ArgumentParser(description="Chat with WePM on MLX.")
 parser.add_argument("--model", choices=["2B", "4B"], default="2B")
 parser.add_argument("--bf16", action="store_true", help="BF16 weights instead of 8-bit")
 parser.add_argument("--max-side", type=int, help="downscale photos so the long side is at most this many pixels")
+parser.add_argument("--system", default=DEFAULT_SYSTEM, help='system prompt sent before the conversation ("" for none)')
 args = parser.parse_args()
 
 MODEL = ROOT / f"checkpoints/WePocketModel1.0-{args.model}-MLX"
@@ -61,7 +69,8 @@ class ChatRuntime(WePMRuntime):
 
         Mirrors WePMRuntime.generate, which returns only the final text.
         """
-        self.messages = [
+        system = [{"role": "system", "content": [{"type": "text", "text": args.system}]}] if args.system else []
+        self.messages = system + [
             {"role": role, "content": [
                 {"type": "image"} if item["type"] == "image" else {"type": "text", "text": item["text"]}
                 for item in items
